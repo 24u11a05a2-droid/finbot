@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinBot — AI Finance Assistant</title>
+    <meta name="description" content="AI-powered personal finance chatbot. Analyze expenses, get budget insights, and receive financial advice powered by Google Gemini.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <style>
+        /* ===== RESET & BASE ===== */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 40%, #16213e 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ===== ANIMATED BG ORBS ===== */
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.12;
+            pointer-events: none;
+            z-index: 0;
+            animation: floatOrb 20s ease-in-out infinite;
+        }
+        .bg-orb.orb1 { width: 500px; height: 500px; background: #7c3aed; top: -100px; left: -100px; }
+        .bg-orb.orb2 { width: 400px; height: 400px; background: #00d4ff; bottom: -80px; right: -80px; animation-delay: -7s; }
+        .bg-orb.orb3 { width: 300px; height: 300px; background: #f472b6; top: 50%; left: 60%; animation-delay: -14s; }
+
+        @keyframes floatOrb {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.05); }
+            66% { transform: translate(-20px, 20px) scale(0.95); }
+        }
+
+        /* ===== CONTAINER ===== */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 1.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            text-align: center;
+            padding: 2.5rem 0 1.5rem;
+            animation: fadeUp 0.6s ease;
+        }
+        .header h1 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #00d4ff, #7c3aed, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+        .header p {
+            color: #64748b;
+            font-size: 1.05rem;
+            margin-top: 0.4rem;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== DIVIDER ===== */
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(0,212,255,0.3), transparent);
+            margin: 1.5rem 0;
+        }
+
+        /* ===== GLASS CARD ===== */
+        .glass {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .glass:hover {
+            border-color: rgba(0,212,255,0.2);
+            box-shadow: 0 0 30px rgba(0,212,255,0.05);
+        }
+
+        /* ===== GRID LAYOUT ===== */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            animation: fadeUp 0.7s ease 0.1s both;
+        }
+        @media (max-width: 768px) { .main-grid { grid-template-columns: 1fr; } }
+
+        /* ===== SECTION TITLE ===== */
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* ===== FORM ELEMENTS ===== */
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #94a3b8;
+            margin-bottom: 0.35rem;
+        }
+
+        input[type="number"], input[type="text"], textarea {
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px;
+            padding: 0.7rem 0.9rem;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        input:focus, textarea:focus {
+            border-color: #00d4ff;
+            box-shadow: 0 0 14px rgba(0,212,255,0.15);
+        }
+        textarea { resize: vertical; min-height: 120px; }
+        ::placeholder { color: #475569; }
+
+        .input-group { margin-bottom: 1rem; }
+
+        /* ===== RADIO TOGGLE ===== */
+        .toggle-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .toggle-btn {
+            flex: 1;
+            padding: 0.55rem 0.8rem;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(255,255,255,0.03);
+            color: #94a3b8;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.25s;
+            font-family: 'Inter', sans-serif;
+        }
+        .toggle-btn.active {
+            background: linear-gradient(135deg, rgba(124,58,237,0.25), rgba(0,212,255,0.15));
+            border-color: rgba(0,212,255,0.4);
+            color: #e2e8f0;
+        }
+
+        /* ===== CSV UPLOAD ===== */
+        .file-drop {
+            border: 2px dashed rgba(255,255,255,0.12);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            color: #64748b;
+            cursor: pointer;
+            transition: border-color 0.3s, background 0.3s;
+            position: relative;
+        }
+        .file-drop:hover, .file-drop.dragover {
+            border-color: #00d4ff;
+            background: rgba(0,212,255,0.04);
+        }
+        .file-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .file-drop .icon { font-size: 2rem; margin-bottom: 0.4rem; }
+        .file-drop .hint { font-size: 0.82rem; }
+
+        /* ===== BUTTON ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.65rem 1.6rem;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.3s;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn:active { transform: translateY(0); }
+        .btn-primary {
+            background: linear-gradient(135deg, #7c3aed, #00d4ff);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(124,58,237,0.25);
+        }
+        .btn-primary:hover { box-shadow: 0 6px 28px rgba(124,58,237,0.4); }
+        .btn-sm { padding: 0.5rem 1.1rem; font-size: 0.83rem; }
+
+        /* ===== METRIC CARDS ===== */
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1.2rem;
+        }
+        .metric {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 14px;
+            padding: 1rem;
+            text-align: center;
+            transition: transform 0.25s, box-shadow 0.3s;
+        }
+        .metric:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 24px rgba(0,212,255,0.08);
+        }
+        .metric .label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: #64748b; margin-bottom: 0.3rem; }
+        .metric .value { font-size: 1.5rem; font-weight: 700; }
+        .cyan { color: #00d4ff; }
+        .rose { color: #f472b6; }
+        .green { color: #10b981; }
+        .purple { color: #a78bfa; }
+
+        /* ===== CHART ===== */
+        .chart-wrap { position: relative; max-width: 280px; margin: 0 auto; }
+
+        /* ===== TIP ALERT ===== */
+        .tip {
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            font-size: 0.85rem;
+            margin-top: 1rem;
+            border: 1px solid;
+        }
+        .tip.good { background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.25); color: #6ee7b7; }
+        .tip.warn { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.25); color: #fcd34d; }
+        .tip.bad  { background: rgba(244,114,182,0.1); border-color: rgba(244,114,182,0.25); color: #f9a8d4; }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #475569;
+        }
+        .empty-state .icon { font-size: 3rem; margin-bottom: 0.5rem; }
+
+        /* ===== CHAT SECTION ===== */
+        .chat-section { animation: fadeUp 0.7s ease 0.2s both; }
+
+        .chat-messages {
+            max-height: 380px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .chat-messages::-webkit-scrollbar { width: 4px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+
+        .msg {
+            padding: 0.85rem 1rem;
+            border-radius: 14px;
+            margin-bottom: 0.6rem;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            animation: fadeSlide 0.35s ease;
+            max-width: 85%;
+        }
+        .msg.user {
+            background: linear-gradient(135deg, rgba(124,58,237,0.2), rgba(124,58,237,0.08));
+            border: 1px solid rgba(124,58,237,0.25);
+            margin-left: auto;
+            text-align: right;
+        }
+        .msg.bot {
+            background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(0,212,255,0.04));
+            border: 1px solid rgba(0,212,255,0.2);
+            color: #cbd5e1;
+        }
+        .msg.bot p { margin-bottom: 0.4rem; }
+        .msg.bot ul, .msg.bot ol { padding-left: 1.2rem; margin-bottom: 0.4rem; }
+        .msg.bot li { margin-bottom: 0.2rem; }
+        .msg.bot strong { color: #e2e8f0; }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .chat-input-row input { flex: 1; }
+
+        /* ===== LOADING DOTS ===== */
+        .typing-indicator span {
+            display: inline-block;
+            width: 7px; height: 7px;
+            background: #00d4ff;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: bounce 1.2s infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.15s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-6px); }
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            text-align: center;
+            padding: 2rem 0 1rem;
+            color: #334155;
+            font-size: 0.75rem;
+        }
+
+        /* ===== TABLE (for CSV preview) ===== */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+            margin-top: 0.75rem;
+        }
+        .data-table th {
+            text-align: left;
+            padding: 0.5rem 0.6rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            color: #94a3b8;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.72rem;
+            letter-spacing: 0.5px;
+        }
+        .data-table td {
+            padding: 0.4rem 0.6rem;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            color: #cbd5e1;
+        }
+        .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+        .badge {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Animated background orbs -->
+<div class="bg-orb orb1"></div>
+<div class="bg-orb orb2"></div>
+<div class="bg-orb orb3"></div>
+
+<div class="container">
+    <!-- HEADER -->
+    <header class="header">
+        <h1>💎 FinBot</h1>
+        <p>Your AI-powered personal finance assistant — analyze, plan, grow.</p>
+    </header>
+
+    <div class="divider"></div>
+
+    <!-- MAIN GRID: Input + Dashboard -->
+    <div class="main-grid">
+        <!-- LEFT: Input Panel -->
+        <div class="glass" id="input-panel">
+            <div class="section-title">📥 Your Finances</div>
+
+            <div class="input-group">
+                <label for="income">Monthly Income</label>
+                <input type="number" id="income" placeholder="e.g. 50000" min="0" step="100">
+            </div>
+
+            <label>How do you want to enter expenses?</label>
+            <div class="toggle-group">
+                <button class="toggle-btn active" id="btn-manual" onclick="switchMode('manual')">✍️ Manual</button>
+                <button class="toggle-btn" id="btn-csv" onclick="switchMode('csv')">📁 Upload CSV</button>
+            </div>
+
+            <!-- Manual Entry -->
+            <div id="mode-manual">
+                <div class="input-group">
+                    <label for="expenses-text">One per line: description, amount</label>
+                    <textarea id="expenses-text" placeholder="Grocery store, 2500&#10;Netflix, 199&#10;Uber ride, 350&#10;Electricity bill, 1200"></textarea>
+                </div>
+            </div>
+
+            <!-- CSV Upload -->
+            <div id="mode-csv" style="display:none;">
+                <div class="file-drop" id="file-drop">
+                    <input type="file" id="csv-file" accept=".csv">
+                    <div class="icon">📄</div>
+                    <div>Drop CSV here or <strong style="color:#00d4ff;">browse</strong></div>
+                    <div class="hint">Columns: description, amount</div>
+                </div>
+                <div id="csv-status" style="margin-top:0.5rem;font-size:0.83rem;color:#10b981;"></div>
+            </div>
+
+            <button class="btn btn-primary" onclick="analyzeExpenses()" style="margin-top:0.5rem;width:100%;">
+                📊 Analyze Expenses
+            </button>
+        </div>
+
+        <!-- RIGHT: Dashboard -->
+        <div class="glass" id="dashboard-panel">
+            <div class="section-title">📊 Dashboard</div>
+            <div id="dashboard-content">
+                <div class="empty-state">
+                    <div class="icon">📈</div>
+                    <p>Enter your income & expenses, then click <strong>Analyze</strong> to see your dashboard.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- CHAT SECTION -->
+    <div class="glass chat-section">
+        <div class="section-title">🤖 Ask FinBot — AI Financial Advisor</div>
+        <div class="chat-messages" id="chat-messages">
+            <div class="empty-state" id="chat-empty" style="padding:2rem;">
+                <div class="icon">💬</div>
+                <p>Ask FinBot anything about budgeting, saving, investing, or debt management.</p>
+            </div>
+        </div>
+        <div class="chat-input-row">
+            <input type="text" id="chat-input" placeholder="e.g. How can I save more money each month?" onkeydown="if(event.key==='Enter')sendChat()">
+            <button class="btn btn-primary btn-sm" onclick="sendChat()">✨ Ask</button>
+        </div>
+    </div>
+
+    <div class="footer">Powered by Gemini 2.0 Flash ✨</div>
+</div>
+
+<script>
+    // ===== STATE =====
+    let expenses = [];
+    let analysisContext = "";
+
+    // ===== CATEGORY LOGIC =====
+    const CATEGORY_KEYWORDS = {
+        Rent: ["rent","apartment","lease"],
+        Groceries: ["grocery","supermarket","store","groceries"],
+        Transport: ["uber","ola","taxi","bus","train","fuel","transport"],
+        Dining: ["restaurant","cafe","pizza","burger","dining","food"],
+        Entertainment: ["netflix","spotify","movie","entertainment"],
+        Utilities: ["electricity","water","internet","phone","utility","utilities"],
+        Shopping: ["amazon","mall","shop","shopping"],
+        Health: ["pharmacy","hospital","doctor","health","medical"],
+    };
+
+    const CAT_COLORS = {
+        Rent:"#f472b6", Groceries:"#10b981", Transport:"#00d4ff",
+        Dining:"#f59e0b", Entertainment:"#a78bfa", Utilities:"#6366f1",
+        Shopping:"#ec4899", Health:"#14b8a6", Other:"#64748b"
+    };
+
+    function categorize(desc) {
+        const d = desc.toLowerCase();
+        for (const [cat, kws] of Object.entries(CATEGORY_KEYWORDS)) {
+            if (kws.some(k => d.includes(k))) return cat;
+        }
+        return "Other";
+    }
+
+    // ===== MODE SWITCH =====
+    function switchMode(mode) {
+        document.getElementById("mode-manual").style.display = mode === "manual" ? "block" : "none";
+        document.getElementById("mode-csv").style.display = mode === "csv" ? "block" : "none";
+        document.getElementById("btn-manual").classList.toggle("active", mode === "manual");
+        document.getElementById("btn-csv").classList.toggle("active", mode === "csv");
+    }
+
+    // ===== CSV HANDLING =====
+    const fileDrop = document.getElementById("file-drop");
+    const csvFile = document.getElementById("csv-file");
+
+    fileDrop.addEventListener("dragover", e => { e.preventDefault(); fileDrop.classList.add("dragover"); });
+    fileDrop.addEventListener("dragleave", () => fileDrop.classList.remove("dragover"));
+    fileDrop.addEventListener("drop", e => {
+        e.preventDefault(); fileDrop.classList.remove("dragover");
+        if (e.dataTransfer.files.length) handleCSV(e.dataTransfer.files[0]);
+    });
+    csvFile.addEventListener("change", e => { if (e.target.files.length) handleCSV(e.target.files[0]); });
+
+    function handleCSV(file) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            const lines = e.target.result.split("\n").filter(l => l.trim());
+            expenses = [];
+            // Skip header if it looks like one
+            const start = (lines[0].toLowerCase().includes("description") || lines[0].toLowerCase().includes("amount")) ? 1 : 0;
+            for (let i = start; i < lines.length; i++) {
+                const parts = lines[i].split(",");
+                if (parts.length >= 2) {
+                    const desc = parts[0].trim();
+                    const amt = parseFloat(parts[1].trim());
+                    if (desc && !isNaN(amt)) expenses.push({ description: desc, amount: amt });
+                }
+            }
+            document.getElementById("csv-status").textContent = `✅ Loaded ${expenses.length} transactions`;
+        };
+        reader.readAsText(file);
+    }
+
+    // ===== ANALYZE =====
+    let donutChart = null;
+
+    function analyzeExpenses() {
+        const income = parseFloat(document.getElementById("income").value) || 0;
+
+        // Parse manual if needed
+        if (document.getElementById("mode-manual").style.display !== "none") {
+            const text = document.getElementById("expenses-text").value.trim();
+            expenses = [];
+            if (text) {
+                for (const line of text.split("\n")) {
+                    const l = line.trim();
+                    if (!l) continue;
+                    const parts = l.split(",");
+                    if (parts.length >= 2) {
+                        const desc = parts[0].trim();
+                        const amt = parseFloat(parts[1].trim());
+                        if (desc && !isNaN(amt)) expenses.push({ description: desc, amount: amt });
+                    }
+                }
+            }
+        }
+
+        if (expenses.length === 0) {
+            document.getElementById("dashboard-content").innerHTML = `
+                <div class="empty-state">
+                    <div class="icon">⚠️</div>
+                    <p>No valid expenses found. Enter data in <code>description, amount</code> format.</p>
+                </div>`;
+            return;
+        }
+
+        // Categorize & aggregate
+        const byCategory = {};
+        let totalExp = 0;
+        expenses.forEach(e => {
+            const cat = categorize(e.description);
+            byCategory[cat] = (byCategory[cat] || 0) + e.amount;
+            totalExp += e.amount;
+        });
+
+        const savings = income > 0 ? income - totalExp : null;
+        const rate = income > 0 ? savings / income : null;
+        const rateColor = rate !== null && rate >= 0.2 ? "green" : "rose";
+
+        // Build context for chat
+        const catLines = Object.entries(byCategory).sort((a,b) => b[1]-a[1]).map(([c,v]) => `  - ${c}: ₹${v.toLocaleString()}`).join("\n");
+        analysisContext = `Monthly income: ₹${income.toLocaleString()}\nTotal expenses: ₹${totalExp.toLocaleString()}\nSavings: ₹${(savings||0).toLocaleString()}\nSavings rate: ${rate!==null?(rate*100).toFixed(1)+"%":"N/A"}\nExpense breakdown:\n${catLines}`;
+
+        // Tip
+        let tipHTML = "";
+        if (rate !== null) {
+            if (rate < 0) tipHTML = `<div class="tip bad">⚠️ You're spending more than you earn! Time to cut back on non-essentials.</div>`;
+            else if (rate < 0.1) tipHTML = `<div class="tip warn">😟 Savings below 10%. Try the 50/30/20 rule to boost savings.</div>`;
+            else if (rate < 0.2) tipHTML = `<div class="tip warn">💡 Getting there! Aim for 20% savings rate.</div>`;
+            else tipHTML = `<div class="tip good">🎉 Excellent! You're saving over 20% — keep it up!</div>`;
+        }
+
+        // Build dashboard HTML
+        const cats = Object.entries(byCategory).sort((a,b) => b[1]-a[1]);
+        const labels = cats.map(c => c[0]);
+        const values = cats.map(c => c[1]);
+        const colors = labels.map(l => CAT_COLORS[l] || "#64748b");
+
+        document.getElementById("dashboard-content").innerHTML = `
+            <div class="metrics">
+                <div class="metric"><div class="label">Income</div><div class="value cyan">₹${income.toLocaleString()}</div></div>
+                <div class="metric"><div class="label">Expenses</div><div class="value rose">₹${totalExp.toLocaleString()}</div></div>
+                <div class="metric"><div class="label">Savings</div><div class="value green">${savings!==null?"₹"+savings.toLocaleString():"—"}</div></div>
+                <div class="metric"><div class="label">Savings Rate</div><div class="value ${rateColor}">${rate!==null?(rate*100).toFixed(1)+"%":"—"}</div></div>
+            </div>
+            <div class="chart-wrap"><canvas id="donutChart"></canvas></div>
+            ${tipHTML}
+        `;
+
+        // Draw chart
+        if (donutChart) donutChart.destroy();
+        const ctx = document.getElementById("donutChart").getContext("2d");
+        donutChart = new Chart(ctx, {
+            type: "doughnut",
+            data: {
+                labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: colors,
+                    borderColor: "#0f0f23",
+                    borderWidth: 2,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                cutout: "60%",
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: { color: "#94a3b8", font: { family: "Inter", size: 12 }, padding: 12 }
+                    },
+                    tooltip: {
+                        backgroundColor: "#1e293b",
+                        titleColor: "#e2e8f0",
+                        bodyColor: "#cbd5e1",
+                        borderColor: "rgba(0,212,255,0.2)",
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: ctx => ` ${ctx.label}: ₹${ctx.raw.toLocaleString()} (${((ctx.raw/totalExp)*100).toFixed(1)}%)`
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ===== CHAT =====
+    async function sendChat() {
+        const input = document.getElementById("chat-input");
+        const msg = input.value.trim();
+        if (!msg) return;
+
+        // Hide empty state
+        const empty = document.getElementById("chat-empty");
+        if (empty) empty.remove();
+
+        const chatEl = document.getElementById("chat-messages");
+
+        // User message
+        chatEl.innerHTML += `<div class="msg user">🧑 ${escapeHTML(msg)}</div>`;
+        input.value = "";
+        chatEl.scrollTop = chatEl.scrollHeight;
+
+        // Typing indicator
+        const typingId = "typing-" + Date.now();
+        chatEl.innerHTML += `<div class="msg bot" id="${typingId}"><div class="typing-indicator"><span></span><span></span><span></span></div></div>`;
+        chatEl.scrollTop = chatEl.scrollHeight;
+
+        try {
+            const res = await fetch("/api/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: msg, context: analysisContext })
+            });
+            const data = await res.json();
+
+            document.getElementById(typingId).remove();
+            chatEl.innerHTML += `<div class="msg bot">🤖 ${formatBotReply(data.reply)}</div>`;
+        } catch (err) {
+            document.getElementById(typingId).remove();
+            chatEl.innerHTML += `<div class="msg bot">❌ Could not reach FinBot. Make sure the server is running.</div>`;
+        }
+        chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function escapeHTML(s) {
+        return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function formatBotReply(text) {
+        // Simple markdown-like formatting
+        return text
+            .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+            .replace(/\*(.*?)\*/g, "<em>$1</em>")
+            .replace(/^[-•]\s+(.+)$/gm, "<li>$1</li>")
+            .replace(/(<li>.*<\/li>)/s, "<ul>$1</ul>")
+            .replace(/\n/g, "<br>");
+    }
+</script>
+</body>
+</html>

@@ -1,7 +1,20 @@
-.env
-__pycache__/
-*.pyc
-.venv/
+# Virtual Environment
 venv/
-.idea/
+.venv/
+env/
+ENV/
+venv.bak/
+
+# Environment Variables
+.env
+.env.local
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE and OS files
 .vscode/
+.idea/
+.DS_Store
